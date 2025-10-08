@@ -1,0 +1,55 @@
+<?php
+use PHPMailer\PHPMailer\PHPMailer;
+use PHPMailer\PHPMailer\Exception;
+
+// Load Composer's autoloader. If you downloaded manually, you would include the files here.
+require 'vendor/autoload.php';
+
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+    // Collect and sanitize form data
+    $name = strip_tags(trim($_POST["name"]));
+    $email = filter_var(trim($_POST["email"]), FILTER_SANITIZE_EMAIL);
+    $message = trim($_POST["message"]);
+
+    // Create an instance of PHPMailer
+    $mail = new PHPMailer(true); // Pass `true` to enable exceptions
+
+    try {
+        // Server settings for GoDaddy's SMTP
+        $mail->isSMTP();
+        $mail->Host = 'smtp.secureserver.net'; // GoDaddy's SMTP Host
+        $mail->SMTPAuth = true;
+        $mail->Username = 'your-email-address@your-domain.com'; // Replace with your GoDaddy email address
+        $mail->Password = 'your-email-password'; // Replace with your GoDaddy email password
+        $mail->SMTPSecure = PHPMailer::ENCRYPTION_STARTTLS;
+        $mail->Port = 587; // The port GoDaddy uses
+
+        // Recipients
+        $mail->setFrom('no-reply@your-domain.com', 'ConnectSphere'); // A no-reply email from your domain
+        $mail->addAddress('annusetu91@gmail.com'); // Your email to receive messages
+        $mail->addReplyTo($email, $name); // Set reply-to to the sender's email
+
+        // Content
+        $mail->isHTML(false); // Set email format to plain text
+        $mail->Subject = "New message from website: $name";
+        $body = "Name: $name\n";
+        $body .= "Email: $email\n\n";
+        $body .= "Message:\n$message\n";
+        $mail->Body = $body;
+
+        $mail->send();
+        
+        // Redirect to a success page
+        header("Location: thank_you.html");
+        exit;
+    } catch (Exception $e) {
+        // Redirect to an error page or log the error
+        // For debugging, you can echo the error: echo "Message could not be sent. Mailer Error: {$mail->ErrorInfo}";
+        header("Location: error.html");
+        exit;
+    }
+} else {
+    // Not a POST request, return a 403 (Forbidden) response code
+    http_response_code(403);
+    echo "There was a problem with your submission, please try again.";
+}
